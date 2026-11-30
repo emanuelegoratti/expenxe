@@ -14,12 +14,14 @@ Il repository può essere pubblico: contiene solo il codice. Spese, foto e model
 ## Installazione su iPhone
 
 1. Apri l'indirizzo in **Safari** (non in un'altra app).
-2. Condividi → "Aggiungi alla schermata Home".
+2. ⋯ accanto all'indirizzo (in basso, iOS 26) → Condividi → "Aggiungi alla schermata Home", con "Apri come app web" attiva.
 3. Apri sempre l'app dall'icona: i dati sono legati a quella installazione.
 
 ## Primo avvio
 
-Impostazioni (⚙︎): scrivi nome e cognome, poi carica il file nota spese di un mese qualsiasi. Le righe dei giorni vengono svuotate ogni volta che generi il file.
+Impostazioni (⚙︎): scrivi nome e cognome (obbligatori: finché mancano l'app non registra spese), poi carica il file nota spese di un mese qualsiasi. Le righe dei giorni vengono svuotate ogni volta che generi il file.
+
+Per avere il file sull'iPhone: invialo a te stesso per mail (es. Outlook), apri l'allegato → Condividi → Salva su File (sull'iPhone o in iCloud Drive / OneDrive), poi in Expenxe Carica modello e sceglilo da File.
 
 ## Ogni mese
 
@@ -28,8 +30,8 @@ Impostazioni (⚙︎): scrivi nome e cognome, poi carica il file nota spese di u
 - A fine mese: **Nota spese** → "Genera Invoice e Receipt" e i documenti (.zip o .pdf) → invia i file.
 - "Cancella mese" elimina definitivamente spese e allegati del mese: usalo solo dopo il backup.
 
-La guida completa è in `Expenxe installarla sull'iPhone.pdf`.
+La guida completa (iOS 26) è in `Expenxe installarla sull'iPhone.pdf`, in inglese in `Expenxe install it on your iPhone.pdf`. Gli screenshot si rifanno con `tools/screenshots` (vedi l'intestazione di `shoot.mjs`).
 
 ## Aggiornare l'app
 
-Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-38`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.
+Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-39`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.

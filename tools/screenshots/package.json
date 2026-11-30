@@ -1,0 +1,7 @@
+{
+  "name": "expenxe-guide-screenshots",
+  "private": true,
+  "type": "module",
+  "description": "Screenshots of the iPhone install guide (IT/EN) from the real app, with iOS 26 Safari mockups",
+  "dependencies": { "playwright-core": "1.48.2" }
+}

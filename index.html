@@ -109,6 +109,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .row2>*{min-width:0}
 .field input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:46px;max-width:100%;text-align:left}
 .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--sunk);min-width:0}
+/* nome e cognome: obbligatori, il campo resta rosso finché mancano */
+label[for=s-name]::after{content:" *";color:var(--bad)}
+.field input.need{border:2px solid var(--bad)}
 .seg{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:4px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:10px 6px;font-weight:650;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
@@ -285,7 +288,7 @@ td.r,th.r{text-align:right}
     <div class="grab"></div>
     <div class="sheeth"><h2 id="s-title" data-i18n="settings">Impostazioni</h2><button class="iconbtn" type="button" data-close data-i18n-aria="close" aria-label="Chiudi" style="color:var(--muted)">✕</button></div>
     <div><span class="lbl" id="s-lang-l" data-i18n="language">Lingua</span><div class="seg" id="s-lang" role="group" aria-labelledby="s-lang-l"><button type="button" data-lang="it">Italiano</button><button type="button" data-lang="en">English</button></div></div>
-    <div class="field"><label class="lbl" for="s-name" data-i18n="name">Nome e cognome</label><input id="s-name" autocomplete="name"></div>
+    <div class="field"><label class="lbl" for="s-name" data-i18n="name">Nome e cognome</label><input id="s-name" autocomplete="name"><div class="msg" id="s-name-msg" role="status"></div></div>
     <div>
       <span class="lbl" data-i18n="tplTitle">Modello nota spese</span>
       <p class="small muted" id="s-tpl" style="margin:0 0 8px"></p>
@@ -310,7 +313,7 @@ td.r,th.r{text-align:right}
 <script src="jszip.min.js"></script>
 <script>
 "use strict";
-const APP_VERSION="37";
+const APP_VERSION="38";
 /* ---------- voci del modello: colonne G..U del foglio DATA ---------- */
 const COLS3=[["O","Pranzo personale","Lunch (own)"],["L","Carburante","Fuel"],["M","Pedaggi, vignetta","Motorway, vignette"],["N","Parcheggio","Parking"],["H","Hotel (camera)","Hotel (room)"],["G","Volo o treno","Flight or train"],
   ["Q","Pranzo con inviti","Lunch (invitations)"],["P","Pasto, inviti di servizio","Food & drink (service invitations)"],["S","Taxi","Taxi"],["U","Cancelleria, materiali","Office supply"],["K","Noleggio auto","Car rental"],["T","Cibo per l'ufficio","Drinks, food to office"],
@@ -319,7 +322,7 @@ const colName=k=>{const c=COLS3.find(x=>x[0]===k);return c?(lang==="it"?c[1]:c[2
 /* voci nascoste: non si possono scegliere per le spese nuove, ma quelle già salvate restano valide */
 const HIDDEN_COLS=["P","T"];
 const COLS_KEYS=COLS3.map(c=>c[0]).filter(k=>!HIDDEN_COLS.includes(k));
-const CURRENCIES=["EUR","CHF","USD","GBP","PLN","CZK","HUF","RON","SEK","DKK","NOK","BGN","RSD","JPY","UAH"];
+const CURRENCIES=["EUR","CHF","CNY","USD","GBP","PLN","CZK","HUF","RON","SEK","DKK","NOK","BGN","RSD","JPY","UAH"];
 
 /* ---------- utilità ---------- */
 const $=s=>document.querySelector(s);
@@ -338,6 +341,7 @@ storageErr:"Il browser non permette di salvare dati. Apri l'app da Safari, non i
 invoices:"Fatture",receipts:"Scontrini",exp1:"spesa",expN:"spese",inFx:"in valuta",
 bkNotice1:"{n} spesa non è ancora nel backup.",bkNoticeN:"{n} spese non sono ancora nel backup.",saveBk:"Salva backup",
 tplNotice:"Carica una volta il modello nota spese per poter generare il file a fine mese.",loadTplShort:"Carica modello",
+nameNotice:"Scrivi nome e cognome: sono obbligatori, vanno nella nota spese e nel nome dei file.",nameBtn:"Scrivi nome",nameReq:"Obbligatorio: nome e cognome come nel modello (es. Mario Rossi).",namePh:"Es. Mario Rossi",
 emptyMonth:"Nessuna spesa in {m}.<br>Tocca <b>+ Spesa</b> quando paghi: importo, voce, fatto.",moreCats:"Altre {n} voci",
 errAmount:"Scrivi un importo, ad esempio 14,80.",errCat:"Scegli la voce del modello.",errDate:"Scegli la data.",
 errSave:"Salvataggio non riuscito. Riprova; se succede ancora, esporta un backup dalle impostazioni.",errPhoto:"Questo file non si riesce ad aprire.",errBig:"PDF troppo grande (massimo 15 MB).",errMax:"Massimo 8 allegati per spesa.",dup:"C'è già una spesa uguale ({d} · {c} · {a}). Tocca di nuovo Salva se è davvero un'altra spesa.",
@@ -365,6 +369,7 @@ storageErr:"This browser does not allow saving data. Open the app from Safari, n
 invoices:"Invoices",receipts:"Receipts",exp1:"expense",expN:"expenses",inFx:"in foreign currency",
 bkNotice1:"{n} expense is not backed up yet.",bkNoticeN:"{n} expenses are not backed up yet.",saveBk:"Back up now",
 tplNotice:"Load the expense template once to create the files at month end.",loadTplShort:"Load template",
+nameNotice:"Enter your first and last name: they are required, they go in the expense report and in the file names.",nameBtn:"Enter name",nameReq:"Required: first and last name as in the template (e.g. Mario Rossi).",namePh:"E.g. Mario Rossi",
 emptyMonth:"No expenses in {m}.<br>Tap <b>+ Expense</b> when you pay: amount, category, done.",moreCats:"{n} more categories",
 errAmount:"Enter an amount, e.g. 14.80.",errCat:"Choose the template category.",errDate:"Choose the date.",
 errSave:"Saving failed. Try again; if it keeps failing, export a backup from settings.",errPhoto:"This file cannot be opened.",errBig:"PDF too large (15 MB max).",errMax:"Up to 8 attachments per expense.",dup:"An identical expense already exists ({d} · {c} · {a}). Tap Save again if it really is another expense.",
@@ -389,6 +394,7 @@ function applyStatic(){
   document.querySelectorAll("[data-i18n-ph]").forEach(el=>el.placeholder=t(el.dataset.i18nPh));
   document.querySelectorAll("[data-i18n-aria]").forEach(el=>el.setAttribute("aria-label",t(el.dataset.i18nAria)));
   $("#f-amt").placeholder=lang==="it"?"0,00":"0.00";
+  $("#s-name").placeholder=t("namePh");
   document.querySelectorAll("#s-lang button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===lang)));
 }
 
@@ -467,6 +473,7 @@ async function render(){
   const unsaved=spese.filter(x=>(x.updated||x.created||0)>(cfg.lastBackupAt||0));
   const oldest=unsaved.length?Math.min(...unsaved.map(x=>x.updated||x.created||Date.now())):0;
   if(unsaved.length&&Date.now()-oldest>7*864e5)html+='<div class="notice"><span>'+t(unsaved.length===1?"bkNotice1":"bkNoticeN",{n:unsaved.length})+'</span><button class="btn" id="n-bk">'+t("saveBk")+'</button></div>';
+  if(!hasName())html+='<div class="notice"><span>'+t("nameNotice")+'</span><button class="btn" id="n-name">'+t("nameBtn")+'</button></div>';
   if(!tpl)html+='<div class="notice"><span>'+t("tplNotice")+'</span><button class="btn" id="n-tpl">'+t("loadTplShort")+'</button></div>';
   if(!items.length)html+='<div class="empty">'+t("emptyMonth",{m:esc(monthLabel(month))})+'</div>';
   const byDay={};items.forEach(s=>(byDay[s.date]=byDay[s.date]||[]).push(s));
@@ -480,6 +487,7 @@ async function render(){
   $("#list").innerHTML=html;
   $("#b-report").disabled=!items.length;
   const nt=$("#n-tpl"); if(nt)nt.onclick=()=>{openSettings();};
+  const nn=$("#n-name"); if(nn)nn.onclick=()=>openSettings(true);
   const nb=$("#n-bk"); if(nb)nb.onclick=()=>exportBackup(null);
 }
 $("#list").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)openForm(spese.find(s=>s.id===b.dataset.id))});
@@ -544,7 +552,7 @@ async function openForm(s){
   $("#d-form").showModal();
   $("#f").focus({preventScroll:true});
 }
-$("#b-add").onclick=()=>openForm(null);
+$("#b-add").onclick=()=>{if(!needName())openForm(null)};
 $("#f").addEventListener("submit",async e=>{
   e.preventDefault();
   const amount=parseAmount($("#f-amt").value);
@@ -936,7 +944,9 @@ function openReport(){
 $("#b-report").onclick=openReport;
 /* nome e cognome servono per il nome dei file: 26.10_COGNOME N._Invoice.xlsx */
 const nameParts=()=>(cfg.name||"").trim().split(/\s+/).filter(Boolean);
-function needName(){if(nameParts().length>=2)return false;setMsg("#r-msg",t("noName"),"err");return true}
+const hasName=()=>nameParts().length>=2;
+/* nome e cognome sono obbligatori (cella B2 e nome dei file): senza, si apre il campo da compilare */
+function needName(){if(hasName())return false;setMsg("#r-msg",t("noName"),"err");openSettings(true);return true}
 function fileName(kind){
   const yy=month.slice(2,4),mm=month.slice(5,7),p=nameParts();
   const clean=x=>x.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z]/g,"");
@@ -1074,15 +1084,20 @@ async function refreshTplText(){
   const tpl=await getCfg("template"),tn=await getCfg("templateName");
   $("#s-tpl").textContent=tpl?t("tplLoaded",{n:tn||"modello.xlsx"}):t("tplNone");
 }
-async function openSettings(){
+/* askName: aperta perché manca il nome (avviso, + Spesa, Genera): messaggio e cursore sul campo */
+async function openSettings(askName){
   $("#s-name").value=cfg.name||"";$("#s-ocr").checked=!!cfg.ocr;if(!cfg.ocr)$("#s-ocr-st").textContent="";await refreshTplText();
+  $("#s-name").classList.toggle("need",!hasName());
+  setMsg("#s-name-msg",hasName()?"":t("nameReq"),askName===true?"err":"");
   setMsg("#s-msg","");if(!$("#d-set").open)$("#d-set").showModal();
+  if(askName===true)$("#s-name").focus();
 }
 $("#b-set").onclick=openSettings;
 $("#s-lang").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||b.dataset.lang===lang)return;
   lang=b.dataset.lang;try{localStorage.setItem("expenxe.lang",lang)}catch(_){}
   applyStatic();await refreshTplText();setMsg("#s-msg","");render()});
-$("#s-name").addEventListener("change",async e=>{cfg.name=e.target.value.trim();await setCfg("name",cfg.name)});
+$("#s-name").addEventListener("input",e=>{const ok=e.target.value.trim().split(/\s+/).filter(Boolean).length>=2;e.target.classList.toggle("need",!ok);setMsg("#s-name-msg",ok?"":t("nameReq"),ok?"":$("#s-name-msg").className.includes("err")?"err":"")});
+$("#s-name").addEventListener("change",async e=>{cfg.name=e.target.value.trim();await setCfg("name",cfg.name);render()});
 $("#s-tpl-in").addEventListener("change",async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const buf=await f.arrayBuffer();const z=await JSZip.loadAsync(buf);const wb=await z.file("xl/workbook.xml").async("string");
