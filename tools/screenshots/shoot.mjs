@@ -2,7 +2,7 @@
 //
 // The app screens come from the real app (index.html) driven in Edge at iPhone size (390 x 844 pt,
 // saved at 520 x 1125 px like the existing pictures) with sample data; the Safari steps are iOS 26
-// mockups (address bar at the bottom, Share inside the "..." menu), drawn at 260 x 562 pt, 2x.
+// mockups (address bar at the bottom, Share inside the "≡" page menu), drawn at 260 x 562 pt, 2x.
 // Run from this folder with the app served on :8765:
 //
 //   python -m http.server 8765        (in the repo root)
@@ -70,9 +70,15 @@ const ico = {
   copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
   glasses: '<svg width="18" height="16" viewBox="0 0 26 16" fill="none" stroke="#111" stroke-width="2"><circle cx="6.5" cy="8" r="4.5"/><circle cx="19.5" cy="8" r="4.5"/><path d="M11 8h4"/></svg>',
   plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  pageMenu: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  mic: '<svg width="13" height="15" viewBox="0 0 20 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="8" height="13" rx="4"/><path d="M2 11a8 8 0 0 0 16 0M10 19v3"/></svg>',
+  tabs: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 4h10a3 3 0 0 1 3 3v10"/></svg>',
 };
 
-/** Step 1 on iOS 26: the app in Safari, address bar at the bottom, "..." menu open on Share. */
+/**
+ * Step 1 on iOS 26 (bottom tab bar, as on the phones of the company): back / forward, the address
+ * field with the page menu "≡" on its left, tabs on the right. "≡" opens the menu with Share.
+ */
 function safariOverlay(l) {
   const items = l.menu.map((m, i) => {
     const icon = [ico.share, ico.star, ico.book, ico.find][i];
@@ -82,13 +88,15 @@ function safariOverlay(l) {
   // Drawn on a 260 x 562 layer scaled 1.5x over the 390 x 844 app, so it matches the other mockups.
   return `<div id="__ov" style="position:fixed;left:0;top:0;width:260px;height:562.67px;transform:scale(1.5);transform-origin:0 0;z-index:2147483600;pointer-events:none;${font};font-size:13.5px;color:#111">
     <div style="position:absolute;left:0;right:0;bottom:0;height:78px;background:linear-gradient(rgba(242,242,247,0),rgba(242,242,247,.96) 40%)"></div>
-    <div style="position:absolute;left:10px;right:10px;bottom:14px;height:44px;display:flex;gap:8px;align-items:center">
-      <div style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.15);display:grid;place-items:center;font-size:24px;color:#007aff">‹</div>
-      <div style="flex:1;height:44px;border-radius:22px;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-size:13px">emanuelegoratti.github.io</div>
-      <div style="width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);display:grid;place-items:center;font-size:20px;font-weight:700;letter-spacing:1px;${ring}">⋯</div>
+    <div style="position:absolute;left:8px;right:8px;bottom:14px;height:42px;display:flex;gap:6px;align-items:center">
+      <div style="width:66px;height:42px;border-radius:21px;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:space-around;font-size:22px;color:#111">‹<span style="color:#b0b0b5">›</span></div>
+      <div style="flex:1;min-width:0;height:42px;border-radius:21px;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.15);display:flex;align-items:center;gap:5px;padding:0 9px 0 5px">
+        <span style="flex:none;width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;${ring}">${ico.pageMenu}</span>
+        <span style="flex:1;min-width:0;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">emanuelegoratti.github.io</span>${ico.mic}</div>
+      <div style="width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.15);display:grid;place-items:center">${ico.tabs}</div>
     </div>
-    <div style="position:absolute;right:10px;bottom:70px;width:196px;border-radius:16px;background:rgba(250,250,252,.98);box-shadow:0 8px 30px rgba(0,0,0,.25);padding:4px 0">${items}</div>
-    ${marker(1, 'right:200px;bottom:224px')}
+    <div style="position:absolute;left:10px;bottom:68px;width:196px;border-radius:16px;background:rgba(250,250,252,.98);box-shadow:0 8px 30px rgba(0,0,0,.25);padding:4px 0">${items}</div>
+    ${marker(1, 'left:196px;bottom:224px')}
     <div style="position:absolute;inset:0;border-radius:30px;box-shadow:0 0 0 40px #000"></div></div>`;
 }
 

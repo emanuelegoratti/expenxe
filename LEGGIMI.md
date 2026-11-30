@@ -14,7 +14,7 @@ Il repository può essere pubblico: contiene solo il codice. Spese, foto e model
 ## Installazione su iPhone
 
 1. Apri l'indirizzo in **Safari** (non in un'altra app).
-2. ⋯ accanto all'indirizzo (in basso, iOS 26) → Condividi → "Aggiungi alla schermata Home", con "Apri come app web" attiva.
+2. ≡ a sinistra dell'indirizzo (in basso, iOS 26; con la barra compatta è ⋯) → Condividi → "Aggiungi alla schermata Home", con "Apri come app web" attiva.
 3. Apri sempre l'app dall'icona: i dati sono legati a quella installazione.
 
 ## Primo avvio
