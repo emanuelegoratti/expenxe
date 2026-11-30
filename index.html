@@ -115,6 +115,7 @@ label[for=s-name]::after{content:" *";color:var(--bad)}
 .seg{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:4px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:10px 6px;font-weight:650;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
 .tag{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.06em;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;background:var(--accent-soft);color:var(--accent)}
 .check{display:flex;align-items:center;gap:10px;font-weight:600}
 .check input{width:22px;height:22px;accent-color:var(--accent)}
@@ -293,6 +294,8 @@ td.r,th.r{text-align:right}
       <span class="lbl" data-i18n="tplTitle">Modello nota spese</span>
       <p class="small muted" id="s-tpl" style="margin:0 0 8px"></p>
       <label class="btn filebtn"><span data-i18n="loadTpl">Carica modello (.xlsx)</span><input type="file" id="s-tpl-in" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="s-onlyrec"><span data-i18n="onlyRec">Solo scontrini (Receipt), niente Invoice</span></label>
+      <p class="small muted" data-i18n="onlyRecHint" style="margin:4px 0 0">Ogni spesa va nel file Receipt e il pulsante Fattura si disattiva.</p>
     </div>
     <div>
       <span class="lbl" data-i18n="ocrTitle">Lettura automatica (OCR)</span>
@@ -313,7 +316,7 @@ td.r,th.r{text-align:right}
 <script src="jszip.min.js"></script>
 <script>
 "use strict";
-const APP_VERSION="38";
+const APP_VERSION="39";
 /* ---------- voci del modello: colonne G..U del foglio DATA ---------- */
 const COLS3=[["O","Pranzo personale","Lunch (own)"],["L","Carburante","Fuel"],["M","Pedaggi, vignetta","Motorway, vignette"],["N","Parcheggio","Parking"],["H","Hotel (camera)","Hotel (room)"],["G","Volo o treno","Flight or train"],
   ["Q","Pranzo con inviti","Lunch (invitations)"],["P","Pasto, inviti di servizio","Food & drink (service invitations)"],["S","Taxi","Taxi"],["U","Cancelleria, materiali","Office supply"],["K","Noleggio auto","Car rental"],["T","Cibo per l'ufficio","Drinks, food to office"],
@@ -341,6 +344,7 @@ storageErr:"Il browser non permette di salvare dati. Apri l'app da Safari, non i
 invoices:"Fatture",receipts:"Scontrini",exp1:"spesa",expN:"spese",inFx:"in valuta",
 bkNotice1:"{n} spesa non è ancora nel backup.",bkNoticeN:"{n} spese non sono ancora nel backup.",saveBk:"Salva backup",
 tplNotice:"Carica una volta il modello nota spese per poter generare il file a fine mese.",loadTplShort:"Carica modello",
+onlyRec:"Solo scontrini (Receipt), niente Invoice",onlyRecHint:"Ogni spesa va nel file Receipt e il pulsante Fattura si disattiva.",
 nameNotice:"Scrivi nome e cognome: sono obbligatori, vanno nella nota spese e nel nome dei file.",nameBtn:"Scrivi nome",nameReq:"Obbligatorio: nome e cognome come nel modello (es. Mario Rossi).",namePh:"Es. Mario Rossi",
 emptyMonth:"Nessuna spesa in {m}.<br>Tocca <b>+ Spesa</b> quando paghi: importo, voce, fatto.",moreCats:"Altre {n} voci",
 errAmount:"Scrivi un importo, ad esempio 14,80.",errCat:"Scegli la voce del modello.",errDate:"Scegli la data.",
@@ -369,6 +373,7 @@ storageErr:"This browser does not allow saving data. Open the app from Safari, n
 invoices:"Invoices",receipts:"Receipts",exp1:"expense",expN:"expenses",inFx:"in foreign currency",
 bkNotice1:"{n} expense is not backed up yet.",bkNoticeN:"{n} expenses are not backed up yet.",saveBk:"Back up now",
 tplNotice:"Load the expense template once to create the files at month end.",loadTplShort:"Load template",
+onlyRec:"Receipts only (no Invoice)",onlyRecHint:"Every expense goes in the Receipt file and the Invoice button is turned off.",
 nameNotice:"Enter your first and last name: they are required, they go in the expense report and in the file names.",nameBtn:"Enter name",nameReq:"Required: first and last name as in the template (e.g. Mario Rossi).",namePh:"E.g. Mario Rossi",
 emptyMonth:"No expenses in {m}.<br>Tap <b>+ Expense</b> when you pay: amount, category, done.",moreCats:"{n} more categories",
 errAmount:"Enter an amount, e.g. 14.80.",errCat:"Choose the template category.",errDate:"Choose the date.",
@@ -442,7 +447,7 @@ async function boot(){
   applyStatic();$("#s-ver").textContent=APP_VERSION;
   try{
     spese=await getAll();
-    for(const k of ["name","lastDest","lastCur","lastCurDate","catUse","docByCol","lastBackupAt","ocr","vendors"]){const v=await getCfg(k);if(v!==undefined)cfg[k]=v}
+    for(const k of ["name","lastDest","lastCur","lastCurDate","catUse","docByCol","lastBackupAt","ocr","vendors","onlyRec"]){const v=await getCfg(k);if(v!==undefined)cfg[k]=v}
   }catch(e){ $("#list").innerHTML='<div class="empty">'+esc(t("storageErr"))+'</div>';return }
   render();
   if("serviceWorker" in navigator){
@@ -466,7 +471,7 @@ async function render(){
   const fx=items.filter(s=>s.currency!=="EUR").length;
   $("#m-tot").textContent="€ "+fmt(eur);
   const sumDoc=f=>items.filter(s=>s.currency==="EUR"&&f(docOf(s))).reduce((t,s)=>t+s.amount,0);
-  $("#m-split").innerHTML=items.length?'<span>'+t("invoices")+'<b>'+fmt(sumDoc(d=>d==="fattura"))+'</b></span><span>'+t("receipts")+'<b>'+fmt(sumDoc(d=>d==="scontrino"))+'</b></span>':"";
+  $("#m-split").innerHTML=items.length?(cfg.onlyRec?'':'<span>'+t("invoices")+'<b>'+fmt(sumDoc(d=>d==="fattura"))+'</b></span>')+'<span>'+t("receipts")+'<b>'+fmt(sumDoc(d=>d==="scontrino"))+'</b></span>':"";
   $("#m-n").textContent=items.length?(items.length+" "+(items.length===1?t("exp1"):t("expN"))+(fx?" · "+fx+" "+t("inFx"):"")):"";
   const tpl=await getCfg("template");
   let html="";
@@ -527,8 +532,9 @@ const attIcon=n=>'<svg class="pic" viewBox="0 0 24 24" width="14" height="14" fi
 /* allegati: s.att=[{k,type,name}] nel database "foto"; le spese vecchie avevano s.photo=true con chiave = id */
 function attsOf(s){if(Array.isArray(s.att))return s.att;return s.photo?[{k:s.id,type:"image/jpeg",name:""}]:[]}
 const extOf=type=>type==="application/pdf"?"pdf":"jpg";
-function docOf(s){return s.doc==="fattura"?"fattura":"scontrino"}
-function setDoc(d){$("#f-doc").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.doc===d)))}
+/* "Solo scontrini" (impostazioni): ogni spesa è uno scontrino, anche quelle salvate prima, e Fattura è spento */
+function docOf(s){return !cfg.onlyRec&&s.doc==="fattura"?"fattura":"scontrino"}
+function setDoc(d){if(cfg.onlyRec)d="scontrino";$("#f-doc").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.doc===d));b.disabled=!!cfg.onlyRec&&b.dataset.doc==="fattura"})}
 function currentDoc(){const b=$("#f-doc").querySelector('[aria-pressed="true"]');return b?b.dataset.doc:"fattura"}
 $("#f-doc").addEventListener("click",e=>{const b=e.target.closest("button");if(b){setDoc(b.dataset.doc);docTouched=true}});
 let docTouched=false;
@@ -835,7 +841,7 @@ async function ocrFill(blob){
     const mark=(sel,lk)=>{$(sel).classList.add("ocr");got.push(t(lk))};
     if(r.amount!=null&&!$("#f-amt").value.trim()){$("#f-amt").value=fmt(r.amount);mark("#f-amt","amount")}
     if(r.date&&!fTouched.date&&r.date<=todayISO()&&r.date!==$("#f-date").value){$("#f-date").value=r.date;mark("#f-date","date")}
-    const doc=mem?mem.doc:r.doc;if(doc&&!docTouched&&doc!==currentDoc()){setDoc(doc);mark("#f-doc","doc")}
+    const doc=mem?mem.doc:r.doc;if(doc&&!cfg.onlyRec&&!docTouched&&doc!==currentDoc()){setDoc(doc);mark("#f-doc","doc")}
     const col=mem?mem.col:r.col;if(col&&!selectedCol()&&!HIDDEN_COLS.includes(col)){renderCats(col);mark("#f-cats","category")}
     if(mem&&mem.dest&&!fTouched.dest&&mem.dest!==$("#f-dest").value){$("#f-dest").value=mem.dest;mark("#f-dest","dest")}
     if(r.vendorPiva&&!formPiva)formPiva=r.vendorPiva;
@@ -848,6 +854,7 @@ $("#f-dest").addEventListener("input",e=>{fTouched.dest=true;e.target.classList.
 $("#f-doc").addEventListener("click",()=>$("#f-doc").classList.remove("ocr"));
 $("#f-cats").addEventListener("click",()=>$("#f-cats").classList.remove("ocr"));
 /* impostazione: accesa scarica subito i file (circa 6 MB) così poi funziona offline */
+$("#s-onlyrec").addEventListener("change",async e=>{cfg.onlyRec=e.target.checked;await setCfg("onlyRec",cfg.onlyRec);render()});
 $("#s-ocr").addEventListener("change",async e=>{
   cfg.ocr=e.target.checked;await setCfg("ocr",cfg.ocr);const st=$("#s-ocr-st");
   if(!cfg.ocr){st.textContent="";return}
@@ -1086,7 +1093,7 @@ async function refreshTplText(){
 }
 /* askName: aperta perché manca il nome (avviso, + Spesa, Genera): messaggio e cursore sul campo */
 async function openSettings(askName){
-  $("#s-name").value=cfg.name||"";$("#s-ocr").checked=!!cfg.ocr;if(!cfg.ocr)$("#s-ocr-st").textContent="";await refreshTplText();
+  $("#s-name").value=cfg.name||"";$("#s-ocr").checked=!!cfg.ocr;$("#s-onlyrec").checked=!!cfg.onlyRec;if(!cfg.ocr)$("#s-ocr-st").textContent="";await refreshTplText();
   $("#s-name").classList.toggle("need",!hasName());
   setMsg("#s-name-msg",hasName()?"":t("nameReq"),askName===true?"err":"");
   setMsg("#s-msg","");if(!$("#d-set").open)$("#d-set").showModal();

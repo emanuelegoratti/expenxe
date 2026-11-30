@@ -23,6 +23,8 @@ Impostazioni (⚙︎): scrivi nome e cognome (obbligatori: finché mancano l'app
 
 Per avere il file sull'iPhone: invialo a te stesso per mail (es. Outlook), apri l'allegato → Condividi → Salva su File (sull'iPhone o in iCloud Drive / OneDrive), poi in Expenxe Carica modello e sceglilo da File.
 
+Chi presenta solo il file Receipt attiva "Solo scontrini (Receipt), niente Invoice": ogni spesa diventa scontrino e il pulsante Fattura si spegne. Disattivandola, le spese salvate prima come fattura tornano fatture.
+
 ## Ogni mese
 
 - Durante il mese: **+ Spesa** → foto o PDF del documento (la lettura automatica compila i campi) → controlla → Salva.
@@ -34,4 +36,4 @@ La guida completa (iOS 26) è in `Expenxe installarla sull'iPhone.pdf`, in ingle
 
 ## Aggiornare l'app
 
-Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-39`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.
+Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-40`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.
