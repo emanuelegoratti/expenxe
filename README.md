@@ -47,4 +47,4 @@ Valute: EUR, CHF, CNY, USD e altre; la conversione in euro la fa il modello con 
 
 ## Aggiornare l'app
 
-Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-42`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.
+Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-43`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.

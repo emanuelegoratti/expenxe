@@ -317,7 +317,7 @@ td.r,th.r{text-align:right}
 <script src="jszip.min.js"></script>
 <script>
 "use strict";
-const APP_VERSION="41";
+const APP_VERSION="42";
 /* ---------- voci del modello: colonne G..U del foglio DATA ---------- */
 const COLS3=[["O","Pranzo personale","Lunch (own)"],["L","Carburante","Fuel"],["M","Pedaggi, vignetta","Motorway, vignette"],["N","Parcheggio","Parking"],["H","Hotel (camera)","Hotel (room)"],["G","Volo o treno","Flight or train"],
   ["Q","Pranzo con inviti","Lunch (invitations)"],["P","Pasto, inviti di servizio","Food & drink (service invitations)"],["S","Taxi","Taxi"],["U","Cancelleria, materiali","Office supply"],["K","Noleggio auto","Car rental"],["T","Cibo per l'ufficio","Drinks, food to office"],
@@ -1005,6 +1005,14 @@ async function buildFile(tpl,rows,kind){
   const res=fillSheetXml(await zip.file(path).async("string"),rows,{employee:cfg.name,month,today:todayISO(),kind});
   zip.file(path,res.xml);
   zip.file("xl/workbook.xml",wb.replace(/<calcPr([^>]*?)\/>/,(m,a)=>/fullCalcOnLoad/.test(a)?m:'<calcPr'+a+' fullCalcOnLoad="1"/>'));
+  /* calcChain elenca le celle con formula: se il modello aveva una formula in una cella dei giorni (svuotata qui)
+     Excel "ripara" il file. Senza calcChain Excel lo ricostruisce da solo, senza avvisi. */
+  if(zip.file("xl/calcChain.xml")){
+    zip.remove("xl/calcChain.xml");
+    zip.file("xl/_rels/workbook.xml.rels",rels.replace(/<Relationship [^>]*calcChain[^>]*\/>/g,""));
+    const ct=await zip.file("[Content_Types].xml").async("string");
+    zip.file("[Content_Types].xml",ct.replace(/<Override [^>]*calcChain[^>]*\/>/g,""));
+  }
   return {blob:await zip.generateAsync({type:"blob",compression:"DEFLATE",mimeType:XLSX_TYPE}),warn:res.warn};
 }
 $("#r-xlsx").onclick=async()=>{
