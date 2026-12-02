@@ -45,10 +45,10 @@ La guida completa (iOS 26) è in `Expenxe installarla sull'iPhone.pdf`, in ingle
 
 Più spese nella stessa cella (es. due taxi lo stesso giorno) vanno come formula, `=18+30`, nell'ordine dei numeri in colonna F: chi controlla vede i singoli importi.
 
-Le versioni del modello non hanno tutte le stesse colonne (es. senza "Drinks, food to office" Office supply è in T e Swiss VAT in U): l'app mette ogni voce nella colonna la cui intestazione (riga 5) la descrive, preferendo le colonne visibili. Se il modello non ha la colonna di una voce, o ce l'ha nascosta, lo dice dopo la generazione.
+Le versioni del modello non hanno tutte le stesse colonne (es. senza "Drinks, food to office" Office supply è in T e Swiss VAT in U): l'app mette ogni voce nella colonna la cui intestazione (riga 5) la descrive, preferendo le colonne visibili. Le voci che nel modello caricato non hanno una colonna visibile non vengono proposte (es. nel modello senza "Car wash, small parts" manca "Auto: lavaggio, ricambi").
 
 Valute: EUR, CHF, CNY, USD e altre; la conversione in euro la fa il modello con la sua tabella cambi.
 
 ## Aggiornare l'app
 
-Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-45`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.
+Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-46`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.

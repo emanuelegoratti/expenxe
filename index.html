@@ -317,7 +317,7 @@ td.r,th.r{text-align:right}
 <script src="jszip.min.js"></script>
 <script>
 "use strict";
-const APP_VERSION="44";
+const APP_VERSION="45";
 /* ---------- voci del modello: colonne G..U del foglio DATA ---------- */
 const COLS3=[["O","Pranzo personale","Lunch (own)"],["L","Carburante","Fuel"],["M","Pedaggi, vignetta","Motorway, vignette"],["N","Parcheggio","Parking"],["H","Hotel (camera)","Hotel (room)"],["G","Volo o treno","Flight or train"],
   ["Q","Pranzo con inviti","Lunch (invitations)"],["P","Pasto, inviti di servizio","Food & drink (service invitations)"],["S","Taxi","Taxi"],["U","Cancelleria, materiali","Office supply"],["K","Noleggio auto","Car rental"],["T","Cibo per l'ufficio","Drinks, food to office"],
@@ -325,7 +325,10 @@ const COLS3=[["O","Pranzo personale","Lunch (own)"],["L","Carburante","Fuel"],["
 const colName=k=>{const c=COLS3.find(x=>x[0]===k);return c?(lang==="it"?c[1]:c[2]):k};
 /* voci nascoste: non si possono scegliere per le spese nuove, ma quelle già salvate restano valide */
 const HIDDEN_COLS=["P","T"];
-const COLS_KEYS=COLS3.map(c=>c[0]).filter(k=>!HIDDEN_COLS.includes(k));
+/* voci da proporre: con un modello caricato solo quelle che hanno una colonna visibile nel modello
+   (tplCols, calcolato all'avvio e a ogni caricamento del modello); senza modello quelle non nascoste */
+let tplCols=null;
+const colsKeys=()=>COLS3.map(c=>c[0]).filter(k=>tplCols?tplCols.has(k):!HIDDEN_COLS.includes(k));
 const CURRENCIES=["EUR","CHF","CNY","USD","GBP","PLN","CZK","HUF","RON","SEK","DKK","NOK","BGN","RSD","JPY","UAH"];
 
 /* ---------- utilità ---------- */
@@ -456,6 +459,7 @@ async function boot(){
     spese=await getAll();
     for(const k of ["name","lastDest","lastCur","lastCurDate","catUse","docByCol","lastBackupAt","ocr","vendors","onlyRec"]){const v=await getCfg(k);if(v!==undefined)cfg[k]=v}
   }catch(e){ $("#list").innerHTML='<div class="empty">'+esc(t("storageErr"))+'</div>';return }
+  await loadTplCols();
   render();
   if("serviceWorker" in navigator){
     navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update().catch(()=>{})}).catch(()=>{});
@@ -523,7 +527,7 @@ $("#mp-now").onclick=()=>{month=todayISO().slice(0,7);$("#d-month").close();rend
 
 /* ---------- form ---------- */
 $("#f-cur").innerHTML=CURRENCIES.map(c=>'<option>'+c+'</option>').join("");
-function catOrder(){return COLS_KEYS.map(k=>[k,colName(k)]).sort((a,b)=>(cfg.catUse[b[0]]||0)-(cfg.catUse[a[0]]||0))}
+function catOrder(){return colsKeys().map(k=>[k,colName(k)]).sort((a,b)=>(cfg.catUse[b[0]]||0)-(cfg.catUse[a[0]]||0))}
 function renderCats(sel,all){
   const ord=catOrder(); const showN=all?ord.length:8;
   let list=ord.slice(0,showN); if(sel&&!list.some(c=>c[0]===sel))list.push(ord.find(c=>c[0]===sel)||[sel,colName(sel)]);
@@ -851,7 +855,7 @@ async function ocrFill(blob){
     if(r.amount!=null&&!$("#f-amt").value.trim()){$("#f-amt").value=fmt(r.amount);mark("#f-amt","amount")}
     if(r.date&&!fTouched.date&&r.date<=todayISO()&&r.date!==$("#f-date").value){$("#f-date").value=r.date;mark("#f-date","date")}
     const doc=mem?mem.doc:r.doc;if(doc&&!forceReceipt()&&!docTouched&&doc!==currentDoc()){setDoc(doc);mark("#f-doc","doc")}
-    const col=mem?mem.col:r.col;if(col&&!selectedCol()&&!HIDDEN_COLS.includes(col)){renderCats(col);mark("#f-cats","category")}
+    const col=mem?mem.col:r.col;if(col&&!selectedCol()&&colsKeys().includes(col)){renderCats(col);mark("#f-cats","category")}
     if(mem&&mem.dest&&!fTouched.dest&&mem.dest!==$("#f-dest").value){$("#f-dest").value=mem.dest;mark("#f-dest","dest")}
     if(r.vendorPiva&&!formPiva)formPiva=r.vendorPiva;
     setMsg("#f-pmsg",got.length?t("ocrFilled",{f:got.join(", ")}):t("ocrNone"),got.length?"":"warn");
@@ -920,8 +924,27 @@ function colMap(xml,sst){
   const map={hidden:new Set()};let found=0;
   for(const k of Object.keys(HEADERS)){const cs=Object.keys(head).filter(c=>HEADERS[k].test(head[c]));
     const c=cs.find(c=>!hidden.has(c))||cs[0];if(c){map[k]=c;found++;if(hidden.has(c))map.hidden.add(k)}}
-  if(found<8){const id={hidden:new Set()};Object.keys(HEADERS).forEach(k=>{id[k]=k;if(hidden.has(k))id.hidden.add(k)});return id}
+  if(found<8){const id={hidden:new Set(),guess:true};Object.keys(HEADERS).forEach(k=>{id[k]=k;if(hidden.has(k))id.hidden.add(k)});return id}
   return map;
+}
+/* foglio DATA del modello: percorso nello zip */
+async function dataSheetPath(zip){
+  const wb=await zip.file("xl/workbook.xml").async("string");
+  const rels=await zip.file("xl/_rels/workbook.xml.rels").async("string");
+  const sm=wb.match(/<sheet [^>]*name="DATA"[^>]*r:id="([^"]+)"/);if(!sm)throw new Error(t("noData"));
+  const tm=rels.match(new RegExp('<Relationship [^>]*Id="'+sm[1]+'"[^>]*Target="([^"]+)"'))||rels.match(new RegExp('<Relationship [^>]*Target="([^"]+)"[^>]*Id="'+sm[1]+'"'));
+  return "xl/"+tm[1].replace(/^\/?xl\//,"");
+}
+async function tplColMap(zip){
+  const sstF=zip.file("xl/sharedStrings.xml"),sst=sstF?readSst(await sstF.async("string")):[];
+  return {sst,map:colMap(await zip.file(await dataSheetPath(zip)).async("string"),sst)};
+}
+async function loadTplCols(){
+  tplCols=null;
+  try{const tpl=await getCfg("template");if(!tpl)return;
+    const {map}=await tplColMap(await JSZip.loadAsync(tpl));
+    if(!map.guess)tplCols=new Set(Object.keys(HEADERS).filter(k=>map[k]&&!map.hidden.has(k)));
+  }catch(_){}
 }
 function readSst(x){return (x.match(/<si>[\s\S]*?<\/si>/g)||[]).map(si=>(si.match(/<t[^>]*>[^<]*<\/t>/g)||[]).map(t=>t.replace(/<[^>]+>/g,"")).join(""))}
 function excelSerial(iso){const [y,m,d]=iso.split("-").map(Number);return (Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5}
@@ -1033,9 +1056,7 @@ async function buildFile(tpl,rows,kind){
   const zip=await JSZip.loadAsync(tpl);
   const wb=await zip.file("xl/workbook.xml").async("string");
   const rels=await zip.file("xl/_rels/workbook.xml.rels").async("string");
-  const sm=wb.match(/<sheet [^>]*name="DATA"[^>]*r:id="([^"]+)"/);if(!sm)throw new Error(t("noData"));
-  const tm=rels.match(new RegExp('<Relationship [^>]*Id="'+sm[1]+'"[^>]*Target="([^"]+)"'))||rels.match(new RegExp('<Relationship [^>]*Target="([^"]+)"[^>]*Id="'+sm[1]+'"'));
-  const path="xl/"+tm[1].replace(/^\/?xl\//,"");
+  const path=await dataSheetPath(zip);
   const sstF=zip.file("xl/sharedStrings.xml"),sst=sstF?readSst(await sstF.async("string")):[];
   const res=fillSheetXml(await zip.file(path).async("string"),rows,{employee:cfg.name,month,today:todayISO(),kind,sst});
   zip.file(path,res.xml);
@@ -1177,7 +1198,7 @@ $("#s-tpl-in").addEventListener("change",async e=>{
   try{const buf=await f.arrayBuffer();const z=await JSZip.loadAsync(buf);const wb=await z.file("xl/workbook.xml").async("string");
     if(!/name="DATA"/.test(wb))throw 0;
     await setCfg("template",buf);await setCfg("templateName",f.name);
-    await refreshTplText();setMsg("#s-msg",t("tplSaved"));render()}
+    await loadTplCols();await refreshTplText();setMsg("#s-msg",t("tplSaved"));render()}
   catch(_){setMsg("#s-msg",t("tplBad"),"err")}
 });
 async function exportBackup(msgSel){
