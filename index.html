@@ -317,7 +317,7 @@ td.r,th.r{text-align:right}
 <script src="jszip.min.js"></script>
 <script>
 "use strict";
-const APP_VERSION="43";
+const APP_VERSION="44";
 /* ---------- voci del modello: colonne G..U del foglio DATA ---------- */
 const COLS3=[["O","Pranzo personale","Lunch (own)"],["L","Carburante","Fuel"],["M","Pedaggi, vignetta","Motorway, vignette"],["N","Parcheggio","Parking"],["H","Hotel (camera)","Hotel (room)"],["G","Volo o treno","Flight or train"],
   ["Q","Pranzo con inviti","Lunch (invitations)"],["P","Pasto, inviti di servizio","Food & drink (service invitations)"],["S","Taxi","Taxi"],["U","Cancelleria, materiali","Office supply"],["K","Noleggio auto","Car rental"],["T","Cibo per l'ufficio","Drinks, food to office"],
@@ -353,6 +353,8 @@ errAmount:"Scrivi un importo, ad esempio 14,80.",errCat:"Scegli la voce del mode
 errSave:"Salvataggio non riuscito. Riprova; se succede ancora, esporta un backup dalle impostazioni.",errPhoto:"Questo file non si riesce ad aprire.",errBig:"PDF troppo grande (massimo 15 MB).",errMax:"Massimo 8 allegati per spesa.",dup:"C'è già una spesa uguale ({d} · {c} · {a}). Tocca di nuovo Salva se è davvero un'altra spesa.",
 warnFx:"Il giorno {d} ha spese in valute diverse ({c}): il modello ha una sola valuta per giorno, correggi a mano.",
 warnCells:"Alcune celle non sono state trovate: controlla che il modello caricato sia quello giusto.",
+warnCol:"Il modello non ha la colonna per: {c}. Questi importi non sono nel file, aggiungili a mano.",
+warnHidden:"Nel modello è nascosta la colonna di: {c}. Gli importi ci sono ma in Excel non si vedono finché non la mostri.",
 numList:"Elenco numerato (per scrivere i numeri sui documenti)",kindInvoice:"Invoice · fatture",kindReceipt:"Receipt · scontrini",reportTitle:"Nota spese · {m}",totEur:"Totale €",plusFx:"+ {n} in valuta",monthTot:"Totale del mese",
 noTpl:"Prima carica il modello nota spese dalle impostazioni (⚙︎).",noName:"Prima scrivi nome e cognome nelle impostazioni (⚙︎): servono per il nome dei file.",
 ocrTitle:"Lettura automatica (OCR)",ocrOn:"Compila i campi leggendo la foto",ocrInfo:"Dopo il ritaglio legge importo, data, fattura o scontrino e voce, e riempie solo i campi vuoti. Funziona sul telefono anche offline: la foto non esce mai. Ricorda la voce per ogni negozio (partita IVA). La prima volta scarica circa 6 MB.",ocrLoading:"Scarico i file per la lettura (circa 6 MB)…",ocrReady:"Pronta: funziona anche offline.",ocrDlErr:"Download non riuscito: riprova quando sei connesso.",ocrReading:"Leggo il documento…",ocrFilled:"Letti dalla foto: {f}. Controlla prima di salvare.",ocrNone:"Non sono riuscito a leggere i dati dalla foto.",ocrErr:"Lettura automatica non disponibile: riattivala dalle impostazioni quando sei connesso.",building:"Compilo i modelli…",ready:"Pronti: {f}",and:" e ",
@@ -383,6 +385,8 @@ errAmount:"Enter an amount, e.g. 14.80.",errCat:"Choose the template category.",
 errSave:"Saving failed. Try again; if it keeps failing, export a backup from settings.",errPhoto:"This file cannot be opened.",errBig:"PDF too large (15 MB max).",errMax:"Up to 8 attachments per expense.",dup:"An identical expense already exists ({d} · {c} · {a}). Tap Save again if it really is another expense.",
 warnFx:"Day {d} has expenses in different currencies ({c}): the template has one currency per day, fix it by hand.",
 warnCells:"Some cells were not found: check that the loaded template is the right one.",
+warnCol:"The template has no column for: {c}. These amounts are not in the file, add them by hand.",
+warnHidden:"In the template the column is hidden for: {c}. The amounts are there but Excel does not show them until you unhide it.",
 numList:"Numbered list (to write the numbers on the documents)",kindInvoice:"Invoice",kindReceipt:"Receipt",reportTitle:"Expense report · {m}",totEur:"Total €",plusFx:"+ {n} in foreign currency",monthTot:"Month total",
 noTpl:"Load the expense template in settings (⚙︎) first.",noName:"First enter your first and last name in settings (⚙︎): they are needed for the file names.",
 ocrTitle:"Automatic reading (OCR)",ocrOn:"Fill in the fields by reading the photo",ocrInfo:"After cropping it reads amount, date, invoice or receipt and category, and fills only empty fields. It runs on the phone, offline too: the photo never leaves it. It remembers the category for each shop (VAT number). The first time it downloads about 6 MB.",ocrLoading:"Downloading the reading files (about 6 MB)…",ocrReady:"Ready: works offline too.",ocrDlErr:"Download failed: try again when online.",ocrReading:"Reading the document…",ocrFilled:"Read from the photo: {f}. Check before saving.",ocrNone:"Could not read the data from the photo.",ocrErr:"Automatic reading not available: turn it on again in settings when online.",building:"Filling in the templates…",ready:"Ready: {f}",and:" and ",
@@ -897,6 +901,29 @@ function setCell(xml,ref,val){
     return '<c r="'+ref+'"'+a+' t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(val)+'</t></is></c>'});
   return {xml:out,hit};
 }
+/* le versioni del modello non hanno tutte le stesse colonne (es. senza "Drinks, food to office" Office supply
+   è in T e Swiss VAT in U): ogni voce va nella colonna la cui intestazione (riga 5) la descrive.
+   Le lettere delle voci sono quelle del modello attuale; se l'intestazione non si riconosce si usano quelle. */
+const HEADERS={G:/flight|train/,H:/room/,I:/amount \(food\)/,J:/car wash|small parts/,K:/^car rental$/,L:/^fuel/,M:/vignet|motorway/,
+  N:/parking/,O:/own consumption/,P:/service invitation/,Q:/^food & drink \(invitations\)/,R:/present|gift/,S:/taxi/,T:/food to office/,U:/office supply|stationery/};
+function cellText(xml,ref,sst){
+  const m=xml.match(new RegExp('<c r="'+ref+'"([^>]*?)(?:/>|>([\\s\\S]*?)</c>)'));if(!m||!m[2])return "";
+  if(/t="s"/.test(m[1])){const v=m[2].match(/<v>(\d+)<\/v>/);return v?sst[+v[1]]||"":""}
+  return (m[2].match(/<t[^>]*>[^<]*<\/t>/g)||[]).map(x=>x.replace(/<[^>]+>/g,"")).join("")||(m[2].match(/<v>([^<]*)<\/v>/)||[])[1]||"";
+}
+function colMap(xml,sst){
+  const head={};for(const c of DAY_COLS.slice(3))head[c]=cellText(xml,c+"5",sst).replace(/&amp;/g,"&").replace(/\s+/g," ").trim().toLowerCase();
+  /* colonne nascoste nel modello (<col min max hidden="1">): una voce va in una colonna visibile se c'è */
+  const hidden=new Set();
+  for(const m of xml.match(/<col [^>]*>/g)||[])if(/hidden="1"/.test(m)){const a=+m.match(/min="(\d+)"/)[1],b=+m.match(/max="(\d+)"/)[1];
+    for(let i=a;i<=b;i++)hidden.add(String.fromCharCode(64+i))}
+  const map={hidden:new Set()};let found=0;
+  for(const k of Object.keys(HEADERS)){const cs=Object.keys(head).filter(c=>HEADERS[k].test(head[c]));
+    const c=cs.find(c=>!hidden.has(c))||cs[0];if(c){map[k]=c;found++;if(hidden.has(c))map.hidden.add(k)}}
+  if(found<8){const id={hidden:new Set()};Object.keys(HEADERS).forEach(k=>{id[k]=k;if(hidden.has(k))id.hidden.add(k)});return id}
+  return map;
+}
+function readSst(x){return (x.match(/<si>[\s\S]*?<\/si>/g)||[]).map(si=>(si.match(/<t[^>]*>[^<]*<\/t>/g)||[]).map(t=>t.replace(/<[^>]+>/g,"")).join(""))}
 function excelSerial(iso){const [y,m,d]=iso.split("-").map(Number);return (Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5}
 function fillSheetXml(xml,rows,opt){
   const warn=[];let miss=0;
@@ -910,6 +937,7 @@ function fillSheetXml(xml,rows,opt){
   const first=excelSerial(opt.month+"-01");put("H2",first);put("I2",excelSerial(opt.today));
   const cache=(ref,v)=>{xml=xml.replace(new RegExp('(<c r="'+ref+'"[^>]*>[\\s\\S]*?)<v>[^<]*</v>(</c>)'),(m,a,b)=>/<\/c>/.test(a)?m:a+"<v>"+v+"</v>"+b)};
   cache("A3",first+16);for(let r=7;r<=37;r++)cache("A"+r,first+r-7);
+  const cmap=colMap(xml,opt.sst||[]),lost=new Set();
   const byDay={};rows.forEach(r=>{const d=+r.date.slice(8,10);(byDay[d]=byDay[d]||[]).push(r)});
   for(const d of Object.keys(byDay)){
     const list=byDay[d];const rr=6+Number(d);
@@ -921,10 +949,13 @@ function fillSheetXml(xml,rows,opt){
     put("B"+rr,[...uniq("dest"),...uniq("note")].join(", "));
     put("F"+rr,list.map(x=>"#"+x.n).join(", "));
     /* più spese nella stessa cella: formula =18+30 (nell'ordine dei numeri in F) così chi controlla vede i singoli importi */
-    const by={};list.forEach(x=>{(by[x.col]=by[x.col]||[]).push(Math.round(x.amount*100)/100)});
+    const by={};list.forEach(x=>{const c=cmap[x.col];if(!c){lost.add(x.col);return}(by[c]=by[c]||[]).push(Math.round(x.amount*100)/100)});
     for(const c of Object.keys(by)){const a=by[c],tot=Math.round(a.reduce((s,v)=>s+v,0)*100)/100;
       put(c+rr,a.length>1?{f:a.join("+"),v:tot}:tot)}
   }
+  if(lost.size)warn.push(t("warnCol",{c:[...lost].map(colName).join(", ")}));
+  const inHidden=[...new Set(rows.map(r=>r.col))].filter(k=>cmap.hidden.has(k));
+  if(inHidden.length)warn.push(t("warnHidden",{c:inHidden.map(k=>colName(k)+" ("+cmap[k]+")").join(", ")}));
   if(miss)warn.push(t("warnCells"));
   return {xml,warn};
 }
@@ -1005,7 +1036,8 @@ async function buildFile(tpl,rows,kind){
   const sm=wb.match(/<sheet [^>]*name="DATA"[^>]*r:id="([^"]+)"/);if(!sm)throw new Error(t("noData"));
   const tm=rels.match(new RegExp('<Relationship [^>]*Id="'+sm[1]+'"[^>]*Target="([^"]+)"'))||rels.match(new RegExp('<Relationship [^>]*Target="([^"]+)"[^>]*Id="'+sm[1]+'"'));
   const path="xl/"+tm[1].replace(/^\/?xl\//,"");
-  const res=fillSheetXml(await zip.file(path).async("string"),rows,{employee:cfg.name,month,today:todayISO(),kind});
+  const sstF=zip.file("xl/sharedStrings.xml"),sst=sstF?readSst(await sstF.async("string")):[];
+  const res=fillSheetXml(await zip.file(path).async("string"),rows,{employee:cfg.name,month,today:todayISO(),kind,sst});
   zip.file(path,res.xml);
   zip.file("xl/workbook.xml",wb.replace(/<calcPr([^>]*?)\/>/,(m,a)=>/fullCalcOnLoad/.test(a)?m:'<calcPr'+a+' fullCalcOnLoad="1"/>'));
   /* calcChain elenca le celle con formula: se il modello aveva una formula in una cella dei giorni (svuotata qui)
