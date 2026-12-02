@@ -2,6 +2,14 @@
 
 Web app per segnare le spese di lavoro dal telefono e generare a fine mese la nota spese compilata sul proprio modello.
 
+- App: **https://emanuelegoratti.github.io/expenxe/** (da aprire in Safari sull'iPhone)
+- Guida: [Expenxe installarla sull'iPhone.pdf](Expenxe%20installarla%20sull'iPhone.pdf) · English: [Expenxe install it on your iPhone.pdf](Expenxe%20install%20it%20on%20your%20iPhone.pdf)
+
+> **English:** web app for iPhone that fills in the "Travel and Living Expenses" report. Record each
+> expense with a photo during the month; at month end it creates the Invoice and Receipt files and the
+> numbered documents. Data stays on the phone. Install from Safari (≡ → Share → Add to Home Screen) and
+> follow the English guide above.
+
 ## Pubblicazione (GitHub Pages, gratis)
 
 1. Crea un repository su GitHub, ad esempio `expenxe`.
@@ -30,10 +38,13 @@ Chi presenta solo il file Receipt attiva "Solo scontrini (Receipt), niente Invoi
 - Durante il mese: **+ Spesa** → foto o PDF del documento (la lettura automatica compila i campi) → controlla → Salva.
 - Per cambiare mese: frecce ‹ ›, oppure tocca il nome del mese e scegli dall'elenco dei 12 mesi.
 - A fine mese: **Nota spese** → "Genera Invoice e Receipt" e i documenti (.zip o .pdf) → invia i file.
+- Documenti di carta: **Elenco numerato** → scrivi il numero sullo scontrino e spunta la riga. Se poi aggiungi una spesa precedente e i numeri cambiano, la riga si toglie la spunta e dice "scritto #4, ora è #5".
 - "Cancella mese" elimina definitivamente spese e allegati del mese: usalo solo dopo il backup.
 
 La guida completa (iOS 26) è in `Expenxe installarla sull'iPhone.pdf`, in inglese in `Expenxe install it on your iPhone.pdf`. Gli screenshot si rifanno con `tools/screenshots` (vedi l'intestazione di `shoot.mjs`).
 
+Valute: EUR, CHF, CNY, USD e altre; la conversione in euro la fa il modello con la sua tabella cambi.
+
 ## Aggiornare l'app
 
-Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-41`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.
+Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-42`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.

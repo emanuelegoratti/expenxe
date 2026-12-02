@@ -171,7 +171,8 @@ td.r,th.r{text-align:right}
 .numlist{margin:6px 0 2px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--sunk)}
 .numlist summary{cursor:pointer;font-weight:600;font-size:.9rem}
 #r-body table.nl{table-layout:auto;margin-top:6px}
-#r-body table.nl td:nth-child(1){width:2.6em}#r-body table.nl td:nth-child(2){width:auto;white-space:nowrap}#r-body table.nl td:nth-child(3){width:auto}#r-body table.nl td:nth-child(4){width:auto;white-space:nowrap}
+#r-body table.nl td:nth-child(1){width:2em;padding-right:0}#r-body table.nl td:nth-child(2){width:2.6em}#r-body table.nl td:nth-child(3){width:auto;white-space:nowrap}#r-body table.nl td:nth-child(4){width:auto}#r-body table.nl td:nth-child(5){width:auto;white-space:nowrap}
+#r-body .nlck{width:22px;height:22px;accent-color:var(--accent);vertical-align:middle}
 .tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:8px}
 .tot .v{font-family:var(--f-num);font-size:1.5rem;font-weight:600}
 .confirm{background:var(--bad-soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -316,7 +317,7 @@ td.r,th.r{text-align:right}
 <script src="jszip.min.js"></script>
 <script>
 "use strict";
-const APP_VERSION="40";
+const APP_VERSION="41";
 /* ---------- voci del modello: colonne G..U del foglio DATA ---------- */
 const COLS3=[["O","Pranzo personale","Lunch (own)"],["L","Carburante","Fuel"],["M","Pedaggi, vignetta","Motorway, vignette"],["N","Parcheggio","Parking"],["H","Hotel (camera)","Hotel (room)"],["G","Volo o treno","Flight or train"],
   ["Q","Pranzo con inviti","Lunch (invitations)"],["P","Pasto, inviti di servizio","Food & drink (service invitations)"],["S","Taxi","Taxi"],["U","Cancelleria, materiali","Office supply"],["K","Noleggio auto","Car rental"],["T","Cibo per l'ufficio","Drinks, food to office"],
@@ -344,6 +345,7 @@ storageErr:"Il browser non permette di salvare dati. Apri l'app da Safari, non i
 invoices:"Fatture",receipts:"Scontrini",exp1:"spesa",expN:"spese",inFx:"in valuta",
 bkNotice1:"{n} spesa non è ancora nel backup.",bkNoticeN:"{n} spese non sono ancora nel backup.",saveBk:"Salva backup",
 tplNotice:"Carica una volta il modello nota spese per poter generare il file a fine mese.",loadTplShort:"Carica modello",
+numDone:"{a}/{b} segnati",numMark:"Numero #{n} scritto sul documento",numWas:"scritto #{n}, ora è #{m}",
 onlyRec:"Solo scontrini (Receipt), niente Invoice",onlyRecHint:"Le nuove spese sono sempre scontrini e il pulsante Fattura si spegne. Quelle già salvate restano come sono.",
 nameNotice:"Scrivi nome e cognome: sono obbligatori, vanno nella nota spese e nel nome dei file.",nameBtn:"Scrivi nome",nameReq:"Obbligatorio: nome e cognome come nel modello (es. Mario Rossi).",namePh:"Es. Mario Rossi",
 emptyMonth:"Nessuna spesa in {m}.<br>Tocca <b>+ Spesa</b> quando paghi: importo, voce, fatto.",moreCats:"Altre {n} voci",
@@ -373,6 +375,7 @@ storageErr:"This browser does not allow saving data. Open the app from Safari, n
 invoices:"Invoices",receipts:"Receipts",exp1:"expense",expN:"expenses",inFx:"in foreign currency",
 bkNotice1:"{n} expense is not backed up yet.",bkNoticeN:"{n} expenses are not backed up yet.",saveBk:"Back up now",
 tplNotice:"Load the expense template once to create the files at month end.",loadTplShort:"Load template",
+numDone:"{a}/{b} marked",numMark:"Number #{n} written on the document",numWas:"you wrote #{n}, now #{m}",
 onlyRec:"Receipts only (no Invoice)",onlyRecHint:"New expenses are always receipts and the Invoice button is turned off. Expenses already saved stay as they are.",
 nameNotice:"Enter your first and last name: they are required, they go in the expense report and in the file names.",nameBtn:"Enter name",nameReq:"Required: first and last name as in the template (e.g. Mario Rossi).",namePh:"E.g. Mario Rossi",
 emptyMonth:"No expenses in {m}.<br>Tap <b>+ Expense</b> when you pay: amount, category, done.",moreCats:"{n} more categories",
@@ -932,7 +935,18 @@ function summary(rows){
   const eur=rows.filter(r=>r.currency==="EUR");const by={};eur.forEach(r=>{by[r.col]=by[r.col]||{n:0,t:0};by[r.col].n++;by[r.col].t+=r.amount});
   return {by,tot:eur.reduce((t,r)=>t+r.amount,0),fx:rows.length-eur.length};
 }
+/* elenco numerato: la spunta "numero scritto sul documento" salva il numero (numOk); se poi la
+   numerazione cambia (spesa precedente aggiunta) la riga lo dice invece di restare spuntata */
+const nlRow=r=>{const done=r.numOk===r.n,moved=r.numOk&&!done;
+  return '<tr><td><input type="checkbox" class="nlck" data-nl="'+r.id+'" data-n="'+r.n+'"'+(done?" checked":"")+' aria-label="'+esc(t("numMark",{n:r.n}))+'"></td>'+
+    '<td class="num">#'+r.n+'</td><td>'+esc(dayLabel(r.date))+(moved?'<div class="small" style="color:var(--warn)">'+esc(t("numWas",{n:r.numOk,m:r.n}))+'</div>':'')+'</td>'+
+    '<td>'+esc(colName(r.col))+(r.dest?'<span class="small muted"> · '+esc(r.dest)+'</span>':'')+'</td><td class="r num">'+(r.currency!=="EUR"?esc(r.currency)+" ":"")+fmt(r.amount)+'</td></tr>'};
 function openReport(){
+  renderReport();
+  $("#r-confirm").hidden=true; setMsg("#r-msg","");
+  $("#d-rep").showModal();
+}
+function renderReport(){
   $("#r-title").textContent=t("reportTitle",{m:monthLabel(month)});
   let html="",grand=0;
   for(const k of KINDS){
@@ -940,17 +954,25 @@ function openReport(){
     const sm=summary(rows); grand+=sm.tot;
     html+='<h3 style="margin:10px 0 4px;font-size:1rem">'+esc(t(k.lk))+' <span class="muted small">'+rows.length+" "+(rows.length===1?t("exp1"):t("expN"))+'</span></h3>'+
       '<table><tbody>'+"GHIJKLMNOPQRSTU".split("").filter(c=>sm.by[c]).map(c=>'<tr><td class="num" style="width:2em">'+c+'</td><td>'+esc(colName(c))+'</td><td class="r num">'+sm.by[c].n+'</td><td class="r num">'+fmt(sm.by[c].t)+'</td></tr>').join("")+
-      '</tbody></table><details class="numlist"><summary>'+t("numList")+'</summary><table class="nl"><tbody>'+
-      rows.map(r=>'<tr><td class="num">#'+r.n+'</td><td>'+esc(dayLabel(r.date))+'</td><td>'+esc(colName(r.col))+(r.dest?'<span class="small muted"> · '+esc(r.dest)+'</span>':'')+'</td><td class="r num">'+(r.currency!=="EUR"?esc(r.currency)+" ":"")+fmt(r.amount)+'</td></tr>').join("")+
+      '</tbody></table><details class="numlist" data-kind="'+k.key+'"><summary>'+t("numList")+' <span class="small muted">· '+t("numDone",{a:rows.filter(r=>r.numOk===r.n).length,b:rows.length})+'</span></summary><table class="nl"><tbody>'+
+      rows.map(nlRow).join("")+
       '</tbody></table></details><table><tbody><tr><td></td><td><b>'+t("totEur")+'</b>'+(sm.fx?' <span class="small" style="color:var(--warn)">'+t("plusFx",{n:sm.fx})+'</span>':'')+'</td><td></td><td class="r num"><b>'+fmt(sm.tot)+'</b></td></tr></tbody></table>';
   }
   html+='<div class="tot"><span><b>'+t("monthTot")+'</b></span><span class="v">€ '+fmt(grand)+'</span></div>';
   $("#r-body").innerHTML=html;
   $("#r-zip").disabled=$("#r-pdf").disabled=!monthItems(month).some(r=>attsOf(r).length);
-  $("#r-confirm").hidden=true; setMsg("#r-msg","");
-  $("#d-rep").showModal();
 }
 $("#b-report").onclick=openReport;
+$("#r-body").addEventListener("change",async e=>{
+  const c=e.target.closest("input.nlck");if(!c)return;
+  const s=spese.find(x=>x.id===c.dataset.nl);if(!s)return;
+  if(c.checked)s.numOk=+c.dataset.n;else delete s.numOk;
+  s.updated=Date.now();await putSpesa(s);
+  /* ridisegna conteggio e avvisi lasciando aperti gli elenchi che erano aperti */
+  const open=[...$("#r-body").querySelectorAll("details[open]")].map(d=>d.dataset.kind);
+  renderReport();
+  open.forEach(k=>{const d=$("#r-body").querySelector('details[data-kind="'+k+'"]');if(d)d.open=true});
+});
 /* nome e cognome servono per il nome dei file: 26.10_COGNOME N._Invoice.xlsx */
 const nameParts=()=>(cfg.name||"").trim().split(/\s+/).filter(Boolean);
 const hasName=()=>nameParts().length>=2;
