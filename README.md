@@ -43,8 +43,10 @@ Chi presenta solo il file Receipt attiva "Solo scontrini (Receipt), niente Invoi
 
 La guida completa (iOS 26) è in `Expenxe installarla sull'iPhone.pdf`, in inglese in `Expenxe install it on your iPhone.pdf`. Gli screenshot si rifanno con `tools/screenshots` (vedi l'intestazione di `shoot.mjs`).
 
+Più spese nella stessa cella (es. due taxi lo stesso giorno) vanno come formula, `=18+30`, nell'ordine dei numeri in colonna F: chi controlla vede i singoli importi.
+
 Valute: EUR, CHF, CNY, USD e altre; la conversione in euro la fa il modello con la sua tabella cambi.
 
 ## Aggiornare l'app
 
-Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-43`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.
+Dopo aver modificato i file, cambia `VERSION` in `sw.js` (es. `expenxe-44`) e `APP_VERSION` in `index.html`, così i telefoni scaricano la nuova versione.

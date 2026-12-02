@@ -317,7 +317,7 @@ td.r,th.r{text-align:right}
 <script src="jszip.min.js"></script>
 <script>
 "use strict";
-const APP_VERSION="42";
+const APP_VERSION="43";
 /* ---------- voci del modello: colonne G..U del foglio DATA ---------- */
 const COLS3=[["O","Pranzo personale","Lunch (own)"],["L","Carburante","Fuel"],["M","Pedaggi, vignetta","Motorway, vignette"],["N","Parcheggio","Parking"],["H","Hotel (camera)","Hotel (room)"],["G","Volo o treno","Flight or train"],
   ["Q","Pranzo con inviti","Lunch (invitations)"],["P","Pasto, inviti di servizio","Food & drink (service invitations)"],["S","Taxi","Taxi"],["U","Cancelleria, materiali","Office supply"],["K","Noleggio auto","Car rental"],["T","Cibo per l'ufficio","Drinks, food to office"],
@@ -892,6 +892,7 @@ function setCell(xml,ref,val){
   const re=new RegExp('<c r="'+ref+'"([^>]*?)(/>|>[\\s\\S]*?</c>)');let hit=false;
   const out=xml.replace(re,(m,attrs)=>{hit=true;const a=attrs.replace(/\s+t="[^"]*"/,"");
     if(val===null||val===undefined||val==="")return '<c r="'+ref+'"'+a+'/>';
+    if(val&&val.f)return '<c r="'+ref+'"'+a+'><f>'+val.f+'</f><v>'+val.v+'</v></c>';
     if(typeof val==="number")return '<c r="'+ref+'"'+a+'><v>'+val+'</v></c>';
     return '<c r="'+ref+'"'+a+' t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(val)+'</t></is></c>'});
   return {xml:out,hit};
@@ -919,8 +920,10 @@ function fillSheetXml(xml,rows,opt){
     const uniq=k=>[...new Set(list.map(x=>(x[k]||"").trim()).filter(Boolean))];
     put("B"+rr,[...uniq("dest"),...uniq("note")].join(", "));
     put("F"+rr,list.map(x=>"#"+x.n).join(", "));
-    const sums={};list.forEach(x=>{sums[x.col]=(sums[x.col]||0)+x.amount});
-    for(const c of Object.keys(sums))put(c+rr,Math.round(sums[c]*100)/100);
+    /* più spese nella stessa cella: formula =18+30 (nell'ordine dei numeri in F) così chi controlla vede i singoli importi */
+    const by={};list.forEach(x=>{(by[x.col]=by[x.col]||[]).push(Math.round(x.amount*100)/100)});
+    for(const c of Object.keys(by)){const a=by[c],tot=Math.round(a.reduce((s,v)=>s+v,0)*100)/100;
+      put(c+rr,a.length>1?{f:a.join("+"),v:tot}:tot)}
   }
   if(miss)warn.push(t("warnCells"));
   return {xml,warn};
